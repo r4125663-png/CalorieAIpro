@@ -153,7 +153,11 @@ async def webhook(secret: str, request: Request):
     if secret != SECRET:
         raise HTTPException(status_code=403)
 @app.post("/telegram/{secret:path}")
-    data = await request.json()
+async def webhook(secret: str, request: Request):
+    if secret != SECRET:
+        raise HTTPException(status_code=403)
+
+data = await request.json()
     update = Update.model_validate(
         data, context={"bot": bot}
     )
