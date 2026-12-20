@@ -149,17 +149,11 @@ async def home():
     return {"status": "CalorieAIpro работает"}
 
 
-async def webhook(secret: str, request: Request):
-    if secret != SECRET:
-        raise HTTPException(status_code=403)
 @app.post("/telegram/{secret:path}")
 async def webhook(secret: str, request: Request):
     if secret != SECRET:
         raise HTTPException(status_code=403)
-
-data = await request.json()
-    update = Update.model_validate(
-        data, context={"bot": bot}
-    )
+    data = await request.json()
+    update = Update.model_validate(data, context={"bot": bot})
     await dp.feed_update(bot, update)
     return {"ok": True}
