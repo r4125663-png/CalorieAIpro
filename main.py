@@ -206,20 +206,13 @@ async def other(message: Message):
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    print("Запуск CalorieAIpro")
+
     if not PUBLIC_URL.startswith("https://"):
         raise RuntimeError("PUBLIC_URL must be an HTTPS address")
 
-    webhook_url = f"{PUBLIC_URL}/telegram/{SECRET}"
-
-    print("Устанавливаю webhook:", PUBLIC_URL)
-
-    await bot.set_webhook(webhook_url)
-
-    info = await bot.get_webhook_info()
-    print("Webhook Telegram:", info.url)
-
     yield
-    
+
     await bot.session.close()
 
 app = FastAPI(lifespan=lifespan)
