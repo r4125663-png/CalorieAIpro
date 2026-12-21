@@ -147,7 +147,7 @@ async def diary(message: Message):
     )
 
 
-@router.message(F.text.regexp(r"^итог$", flags=0))
+@router.message(F.text.func(lambda text: text and text.strip().lower() == "итог"))
 async def diary_total(message: Message):
     today = date.today().isoformat()
 
