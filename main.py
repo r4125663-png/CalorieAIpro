@@ -219,7 +219,7 @@ async def lifespan(app: FastAPI):
     print("Webhook Telegram:", info.url)
 
     yield
-    await bot.delete_webhook()
+    
     await bot.session.close()
 
 app = FastAPI(lifespan=lifespan)
