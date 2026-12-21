@@ -1,5 +1,7 @@
 import os
 import random
+import sqlite3
+from datetime import date
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, HTTPException
@@ -24,6 +26,21 @@ bot = Bot(
 )
 
 dp = Dispatcher()
+
+# База данных дневника питания
+db = sqlite3.connect("calorie_diary.db", check_same_thread=False)
+
+db.execute("""
+CREATE TABLE IF NOT EXISTS food_diary (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER,
+    food TEXT,
+    calories INTEGER,
+    day TEXT
+)
+""")
+
+db.commit()
 router = Router()
 dp.include_router(router)
 
@@ -120,7 +137,64 @@ async def day(message: Message):
 @router.message(F.text == "📊 Мой дневник")
 async def diary(message: Message):
     await message.answer(
-        "📊 Дневник питания появится в следующем обновлении!"
+        "📊 <b>Твой дневник питания</b>\n\n"
+        "Чтобы добавить еду, отправь сообщение в формате:\n\n"
+        "<code>Банан 105</code>\n"
+        "<code>Овсянка 340</code>\n\n"
+        "Сначала название блюда, затем калории.\n\n"
+        "Чтобы посмотреть итог за день, напиши:\n"
+        "<code>итог</code>"
+    )
+
+
+@router.message(F.text.regexp(r"^итог$", flags=0))
+async def diary_total(message: Message):
+    today = date.today().isoformat()
+
+    cursor = db.execute(
+        "SELECT food, calories FROM food_diary WHERE user_id = ? AND day = ?",
+        (message.from_user.id, today)
+    )
+
+    foods = cursor.fetchall()
+
+    if not foods:
+        await message.answer("Сегодня дневник пока пуст.")
+        return
+
+    total = sum(item[1] for item in foods)
+
+    text = "📊 <b>Твой дневник за сегодня:</b>\n\n"
+
+    for food_name, calories in foods:
+        text += f"🍽 {food_name} — {calories} ккал\n"
+
+    text += f"\n🔥 <b>Всего: {total} ккал</b>"
+
+    await message.answer(text)
+
+
+@router.message(F.text.regexp(r"^.+\s+\d{1,5}$"))
+async def add_food(message: Message):
+    parts = message.text.rsplit(maxsplit=1)
+
+    food_name = parts[0]
+    calories = int(parts[1])
+
+    if calories <= 0 or calories > 10000:
+        await message.answer("Укажи калории от 1 до 10000.")
+        return
+
+    db.execute(
+        "INSERT INTO food_diary (user_id, food, calories, day) VALUES (?, ?, ?, ?)",
+        (message.from_user.id, food_name, calories, date.today().isoformat())
+    )
+
+    db.commit()
+
+    await message.answer(
+        f"✅ Добавлено: <b>{food_name}</b>\n"
+        f"🔥 Калории: {calories} ккал"
     )
 
 @router.message()
