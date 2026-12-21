@@ -135,9 +135,15 @@ async def lifespan(app: FastAPI):
     if not PUBLIC_URL.startswith("https://"):
         raise RuntimeError("PUBLIC_URL must be an HTTPS address")
 
-    await bot.set_webhook(
-        f"{PUBLIC_URL}/telegram/{SECRET}"
-    )
+    webhook_url = f"{PUBLIC_URL}/telegram/{SECRET}"
+
+    print("Устанавливаю webhook:", PUBLIC_URL)
+
+    await bot.set_webhook(webhook_url)
+
+    info = await bot.get_webhook_info()
+    print("Webhook Telegram:", info.url)
+
     yield
     await bot.delete_webhook()
     await bot.session.close()
